@@ -14,7 +14,7 @@ import { uploadInputFiles, collectOutputArtifacts, createLoadAttachmentsTool } f
 import { createWebSearchTool, type SearchFn } from './webSearch'
 
 // 使用するモデル ID。環境変数で上書き可能。
-const MODEL_ID = process.env.AGENT_MODEL_ID ?? 'global.anthropic.claude-sonnet-4-6'
+const MODEL_ID = process.env.AGENT_MODEL_ID ?? 'global.anthropic.claude-sonnet-5-6'
 
 // LLM に渡すシステムインストラクションを組み立てる純関数。
 // 現在日時(JST)を毎リクエスト埋め込み、時事質問では web_search による grounding を強制する。

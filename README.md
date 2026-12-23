@@ -10,7 +10,7 @@ pnpm モノレポ構成の PoC プロジェクト。Slack（Events API + サー�
 
 コンシューマー（Slack アダプター）とエージェントは `packages/contract` を介して疎結合になっており、他のコンシューマーを追加しても既存のエージェントには依存しません。
 
-本プロジェクトは **`ap-northeast-1`（東京）リージョン**を前提に構築しています。コード・CDK・各種設定の既定リージョンはすべて `ap-northeast-1` です。別リージョンで動かす場合は、`AWS_REGION` 環境変数（および CDK デプロイ時のリージョン）を上書きしてください。なお Bedrock のモデルは東京リージョンから利用可能なグローバル推論プロファイル（`global.anthropic.claude-sonnet-4-6`）を既定としています。
+本プロジェクトは **`ap-northeast-1`（東京）リージョン**を前提に構築しています。コード・CDK・各種設定の既定リージョンはすべて `ap-northeast-1` です。別リージョンで動かす場合は、`AWS_REGION` 環境変数（および CDK デプロイ時のリージョン）を上書きしてください。なお Bedrock のモデルは東京リージョンから利用可能なグローバル推論プロファイル（`global.anthropic.claude-sonnet-5-6`）を既定としています。
 
 ## エージェントの機能
 
@@ -27,7 +27,7 @@ pnpm モノレポ構成の PoC プロジェクト。Slack（Events API + サー�
 
 添付された**画像 / PDF は常に vision としてモデルに直接渡され**、「この画像は何？」のような質問はサンドボックスを起動せずに答えます。ファイルを**コードで加工・解析する必要があるときだけ**、モデルが `loadAttachments` ツールを呼んで `input/` に取り込みます。テキスト系ファイル（CSV/JSON 等）はファイル名一覧として提示され、内容が必要なら `loadAttachments` 後に Code Interpreter で読み込みます。これにより、純粋な vision クエリや Web 検索のみのクエリでは Code Interpreter セッションを無駄に起動しません。
 
-> マルチモーダルは `AGENT_MODEL_ID` が **vision 対応の Claude モデル**であることを前提とします（既定の `global.anthropic.claude-sonnet-4-6` は対応）。非対応モデルを使う場合は `PDF_VISION_ENABLED=false` 等で画像/PDF を一覧表示のみに倒してください。
+> マルチモーダルは `AGENT_MODEL_ID` が **vision 対応の Claude モデル**であることを前提とします（既定の `global.anthropic.claude-sonnet-5-6` は対応）。非対応モデルを使う場合は `PDF_VISION_ENABLED=false` 等で画像/PDF を一覧表示のみに倒してください。
 
 ## 構成
 
@@ -57,7 +57,7 @@ pnpm モノレポ構成の PoC プロジェクト。Slack（Events API + サー�
 - Node.js 24 以上（corepack 経由で pnpm 12 を利用）
 - Docker（CDK が `linux/arm64` イメージをビルドします。amd64 ホスト（WSL2 等）では arm64 エミュレーションが必要 → 下記「デプロイ」参照）
 - AWS 認証情報設定済み（`aws configure` または環境変数）
-- Bedrock の利用したいモデルのアクセス有効化（`ap-northeast-1` で有効化。既定は vision 対応の `global.anthropic.claude-sonnet-4-6`）
+- Bedrock の利用したいモデルのアクセス有効化（`ap-northeast-1` で有効化。既定は vision 対応の `global.anthropic.claude-sonnet-5-6`）
 - **Tavily API キー**（Web 検索を使う場合）。[tavily.com](https://tavily.com) で取得し、デプロイ時に `TAVILY_API_KEY` として渡します（無料枠あり）
 - Slack アプリの準備（Events API・スコープ付与・SSM SecureString 登録など）→ 詳細は下記「Slack コンシューマーのデプロイ」を参照
 
@@ -191,7 +191,7 @@ Runtime の挙動は以下の環境変数で制御します（CDK の `environme
 
 | 変数 | 既定 | 説明 |
 | --- | --- | --- |
-| `AGENT_MODEL_ID` | `global.anthropic.claude-sonnet-4-6` | 使用するモデル ID。マルチモーダルを使うなら **vision 対応 Claude** であること |
+| `AGENT_MODEL_ID` | `global.anthropic.claude-sonnet-5-6` | 使用するモデル ID。マルチモーダルを使うなら **vision 対応 Claude** であること |
 | `AWS_REGION` | `ap-northeast-1` | リージョン |
 | `TAVILY_API_KEY` | （なし） | Web 検索用の Tavily API キー。未設定だと検索が実行時に失敗する |
 | `PDF_VISION_ENABLED` | `true` | `false` にすると PDF を vision に渡さず一覧表示のみにする（プロバイダ未対応・トークン節約時） |

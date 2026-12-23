@@ -7,12 +7,12 @@
   },
   "dependencies": {
     "@app/contract": "workspace:*",
-    "@aws-sdk/client-lambda": "^3.0.0",
-    "@aws-sdk/client-ssm": "^3.0.0",
-    "@slack/web-api": "^7.0.0",
+    "@aws-sdk/client-lambda": "^3.1196.0",
+    "@aws-sdk/client-ssm": "^3.1196.0",
+    "@slack/web-api": "^7.19.0",
     "slackify-markdown": "^5.0.0"
   },
   "devDependencies": {
-    "@types/node": "^20.14.0"
+    "@types/node": "^24.19.5"
   }
 }

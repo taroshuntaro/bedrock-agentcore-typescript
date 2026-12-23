@@ -54,7 +54,7 @@ pnpm モノレポ構成の PoC プロジェクト。Slack（Events API + サー�
 
 ## 前提条件
 
-- Node.js 20 以上（corepack 経由で pnpm 9 を利用）
+- Node.js 24 以上（corepack 経由で pnpm 12 を利用）
 - Docker（CDK が `linux/arm64` イメージをビルドします。amd64 ホスト（WSL2 等）では arm64 エミュレーションが必要 → 下記「デプロイ」参照）
 - AWS 認証情報設定済み（`aws configure` または環境変数）
 - Bedrock の利用したいモデルのアクセス有効化（`ap-northeast-1` で有効化。既定は vision 対応の `global.anthropic.claude-sonnet-4-6`）

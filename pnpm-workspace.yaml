@@ -2,3 +2,7 @@ packages:
   - "packages/*"
   - "apps/*"
   - "infra"
+
+# 依存のインストール時スクリプトの可否。esbuild はスクリプトなしでも動作するため実行しない。
+allowBuilds:
+  esbuild: false

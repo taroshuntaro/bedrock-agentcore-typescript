@@ -4,7 +4,7 @@
 // ファイルの入出力を伴う汎用タスクを処理する。
 // runAgent が唯一の公開エントリポイント。defaultDeps は本番依存を生成する。
 // =============================================================================
-import { ToolLoopAgent, type TextPart, type ImagePart, type FilePart } from 'ai'
+import { ToolLoopAgent, type FinishReason, type TextPart, type ImagePart, type FilePart } from 'ai'
 import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock'
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { CodeInterpreterTools } from 'bedrock-agentcore/code-interpreter/vercel-ai'
@@ -115,6 +115,14 @@ export function buildMessages(
   return parts
 }
 
+// モデルの最終出力を利用者に返すテキストに変換する。
+// 安全上の理由で停止した応答は空か途中で切れているため、断られたことが分かる文に置き換える。
+export function toResponseText(text: string, finishReason: FinishReason): string {
+  return finishReason === 'content-filter'
+    ? 'モデルの安全機能により、この依頼には回答できませんでした。表現や内容を変えてお試しください。'
+    : text
+}
+
 // Code Interpreter クライアントと LLM 呼び出しの最小インターフェース。テスト時にモック注入する。
 export interface AgentDeps {
   ci: {
@@ -176,7 +184,8 @@ export function defaultDeps(): AgentDeps {
           loadAttachments: createLoadAttachmentsTool({ getClient }, files),
         },
       })
-      return (await agent.generate({ messages: [{ role: 'user', content }] })).text
+      const result = await agent.generate({ messages: [{ role: 'user', content }] })
+      return toResponseText(result.text, result.finishReason)
     },
   }
 }

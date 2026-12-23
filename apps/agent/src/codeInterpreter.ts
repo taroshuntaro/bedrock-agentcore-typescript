@@ -18,10 +18,16 @@ function isErrorResult(result: string): boolean {
   return result.startsWith('Error:')
 }
 
-// 入力ファイルを input/ に書き込む。テキストはデコードして、バイナリは base64 を .b64 で保存する。
+// シェルの単一引数として安全に渡せるよう単一引用符で囲む（ファイル名は利用者が決めるため）。
+function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`
+}
+
+// 入力ファイルを元の名前で input/ に配置する。
+// writeFiles は文字列しか書けないため、バイナリは base64 で書いてからサンドボックス内でデコードする。
 export async function uploadInputFiles(client: CodeInterpreter, files: AgentFile[] = []): Promise<void> {
   if (files.length === 0) return
-  // MIME タイプに応じてテキスト（デコード）かバイナリ（.b64 のまま）かを振り分ける。
+  // MIME タイプに応じて、テキストはデコードし、バイナリは一時ファイル（.b64）として書き込む。
   const toWrite = files.map((f) =>
     TEXT_MIME.test(f.mimeType)
       ? { path: `input/${f.name}`, content: Buffer.from(f.data, 'base64').toString('utf-8') }
@@ -29,6 +35,18 @@ export async function uploadInputFiles(client: CodeInterpreter, files: AgentFile
   )
   const result = await client.writeFiles({ files: toWrite })
   if (isErrorResult(result)) throw new Error(`Code Interpreter writeFiles failed: ${result}`)
+
+  // バイナリを元の名前に復元し、一時ファイルを消す。
+  const binaries = files.filter((f) => !TEXT_MIME.test(f.mimeType))
+  if (binaries.length === 0) return
+  const steps = binaries.map((f) => {
+    const target = shellQuote(`input/${f.name}`)
+    const encoded = shellQuote(`input/${f.name}.b64`)
+    return `base64 -d < ${encoded} > ${target} && rm ${encoded}`
+  })
+  // コマンドの異常終了は "Error:" にならないため、最後まで進んだことを目印の出力で確認する。
+  const decoded = await client.executeCommand({ command: `${steps.join(' && ')} && echo DECODED` })
+  if (!decoded.includes('DECODED')) throw new Error(`Code Interpreter decode failed: ${decoded}`)
 }
 
 // output/ に生成されたファイルをすべて base64 アーティファクトとして読み戻す。
@@ -71,7 +89,7 @@ export function createLoadAttachmentsTool(
     description: '添付ファイルを Code Interpreter の input/ に取り込む。ファイルをコードで処理する前に必ず呼ぶ。',
     inputSchema: z.object({}),
     execute: async () => {
-      // 既存の振り分けロジック（テキスト=デコード / バイナリ=.b64）を再利用して書き込む。
+      // 全ファイルを元の名前で input/ に配置する。
       await uploadInputFiles(ci.getClient(), files)
       return files.length > 0
         ? `input/ に ${files.length} 件のファイルを配置しました。`

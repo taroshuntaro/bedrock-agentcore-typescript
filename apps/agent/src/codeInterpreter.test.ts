@@ -104,6 +104,14 @@ describe('error-string handling', () => {
     ).rejects.toThrow(/writeFiles failed/)
   })
 
+  it('バイナリのデコードに失敗したら例外を投げる', async () => {
+    const client = makeClient()
+    client.executeCommand.mockResolvedValue('base64: invalid input')
+    await expect(
+      uploadInputFiles(client as any, [{ name: 'a.png', mimeType: 'image/png', data: '???' }]),
+    ).rejects.toThrow(/decode failed/)
+  })
+
   it('collectOutputArtifacts returns empty when listing errors', async () => {
     const client = makeClient()
     client.executeCommand.mockResolvedValue('Error: Command execution failed')
@@ -126,6 +134,7 @@ describe('error-string handling', () => {
 describe('createLoadAttachmentsTool', () => {
   it('getClient のクライアントに全ファイルを書き込む', async () => {
     const client = makeClient()
+    client.executeCommand.mockResolvedValue('DECODED\n')
     const files = [
       { name: 'a.csv', mimeType: 'text/csv', data: Buffer.from('1,2').toString('base64') },
       { name: 'img.png', mimeType: 'image/png', data: 'AAEC' },

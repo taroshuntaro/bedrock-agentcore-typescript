@@ -6,8 +6,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const sendMock = vi.fn()
 vi.mock('@aws-sdk/client-bedrock-agentcore', () => ({
-  BedrockAgentCoreClient: vi.fn(() => ({ send: sendMock })),
-  InvokeAgentRuntimeCommand: vi.fn((input) => ({ input })),
+  BedrockAgentCoreClient: vi.fn(function () { return { send: sendMock } }),
+  InvokeAgentRuntimeCommand: vi.fn(function (input) { return { input } }),
 }))
 
 import { invokeAgent } from './client'

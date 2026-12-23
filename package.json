@@ -2,7 +2,7 @@
   "name": "bedrock-agentcore-typescript",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=24" },
   "scripts": {
     "build": "pnpm -r build",
     "test": "vitest run",
@@ -11,7 +11,7 @@
   "devDependencies": {
     "typescript": "^5.5.0",
     "vitest": "^2.0.0",
-    "@types/node": "^20.14.0"
+    "@types/node": "^24.0.0"
   },
   "packageManager": "pnpm@9.7.0"
 }

@@ -187,7 +187,9 @@ pnpm --filter @app/infra run deploy AgentcoreSlackBot --exclusively --require-ap
 
 ## エージェントの環境変数
 
-Runtime の挙動は以下の環境変数で制御します（CDK の `environmentVariables` 経由で注入）。
+エージェントは以下の環境変数を読み取ります。
+
+**デプロイ時の環境変数から CDK が Runtime に渡すのは `TAVILY_API_KEY` だけです。** `AGENT_MODEL_ID` などをシェルで設定してデプロイしても、Runtime には反映されず既定値で動きます。変更する場合は、`infra/lib/agent-stack.ts` の `environmentVariables` に追加してからデプロイしてください。
 
 | 変数 | 既定 | 説明 |
 | --- | --- | --- |
@@ -195,7 +197,6 @@ Runtime の挙動は以下の環境変数で制御します（CDK の `environme
 | `AWS_REGION` | `ap-northeast-1` | リージョン |
 | `TAVILY_API_KEY` | （なし） | Web 検索用の Tavily API キー。未設定だと検索が実行時に失敗する |
 | `PDF_VISION_ENABLED` | `true` | `false` にすると PDF を vision に渡さず一覧表示のみにする（プロバイダ未対応・トークン節約時） |
-| `CODE_INTERPRETER_ID` | （AWS マネージド） | 別の Code Interpreter に上書きする場合に指定 |
 
 ## コンシューマーの追加方法
 

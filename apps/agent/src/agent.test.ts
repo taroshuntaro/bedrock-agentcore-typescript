@@ -93,6 +93,11 @@ describe('buildInstructions', () => {
     expect(s).toContain('検索結果のみに基づいて')
     expect(s).toContain('検索結果を優先')
   })
+
+  it('グラフでは英数字を持つフォントを日本語フォントより先に指定させる', () => {
+    const text = buildInstructions(new Date('2026-06-17T03:00:00Z'))
+    expect(text).toContain("['DejaVu Sans', 'Droid Sans Japanese', 'Droid Sans Fallback']")
+  })
 })
 
 describe('toResponseText', () => {

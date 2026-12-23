@@ -35,6 +35,8 @@ export function buildInstructions(now: Date): string {
     '画像や PDF は添付されていれば直接見えています。内容を問われたらそのまま読み取って答えてください。',
     'ファイルをコードで加工・解析する必要があるときだけ、まず loadAttachments ツールで input/ に取り込んでから Code Interpreter を使ってください。不要なら使わないでください。',
     '入力ファイルは loadAttachments 実行後に input/ に配置されます。生成物は必ず output/<name> にそのまま保存してください（画像・PDF などバイナリも変換せずそのまま保存。base64 化やコピーの複製は不要です）。',
+    // サンドボックスの日本語フォントは半角の英数字・記号を持たないため、文字ごとに補完できる指定に固定する。
+    `グラフは matplotlib で描き、描画前（スタイル設定の後）に plt.rcParams['font.family'] = ['DejaVu Sans', 'Droid Sans Japanese', 'Droid Sans Fallback'] をこの順で設定してください。日本語フォントには半角の数字・英字・記号が無く、単独で指定すると文字が欠けます。fontproperties などで日本語フォントを個別に指定しないでください。ラベルは英語に置き換えず、日本語のまま表示してください。`,
     '生成したファイルの内容や base64 文字列を最終応答に貼り付けないでください。応答ではファイルを作成した旨を簡潔に伝えてください。',
   ].join('\n')
 }

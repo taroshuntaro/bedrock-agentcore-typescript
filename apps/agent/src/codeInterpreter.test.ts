@@ -2,7 +2,11 @@
 // uploadInputFiles・collectOutputArtifacts およびエラー文字列ハンドリングの単体テスト。
 // CodeInterpreter クライアントはモックオブジェクトで代替する。
 // =============================================================================
-import { describe, it, expect, vi } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import * as path from 'node:path'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { uploadInputFiles, collectOutputArtifacts, createLoadAttachmentsTool } from './codeInterpreter'
 
 function makeClient() {
@@ -13,19 +17,42 @@ function makeClient() {
 }
 
 describe('uploadInputFiles', () => {
-  it('writes text files decoded and binary files as .b64', async () => {
-    const client = makeClient()
-    await uploadInputFiles(client as any, [
+  let root: string // サンドボックスの作業ディレクトリに見立てた一時ディレクトリ
+
+  beforeEach(() => { root = mkdtempSync(path.join(tmpdir(), 'sandbox-')) })
+  afterEach(() => { rmSync(root, { recursive: true, force: true }) })
+
+  // ファイル書き込みとコマンドを一時ディレクトリで実際に実行するクライアントを作る。
+  function makeLocalClient() {
+    return {
+      writeFiles: async ({ files }: { files: { path: string; content: string }[] }) => {
+        mkdirSync(path.join(root, 'input'), { recursive: true })
+        for (const f of files) writeFileSync(path.join(root, f.path), f.content)
+        return 'ok'
+      },
+      executeCommand: async ({ command }: { command: string }) =>
+        execFileSync('sh', ['-c', command], { cwd: root, encoding: 'utf-8' }),
+    }
+  }
+
+  it('テキストもバイナリも元の名前と内容で input/ に配置する', async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff])
+    await uploadInputFiles(makeLocalClient() as any, [
       { name: 'a.csv', mimeType: 'text/csv', data: Buffer.from('1,2').toString('base64') },
-      { name: 'img.png', mimeType: 'image/png', data: 'AAEC' },
+      { name: 'img.png', mimeType: 'image/png', data: png.toString('base64') },
     ])
-    expect(client.writeFiles).toHaveBeenCalledTimes(1)
-    expect(client.writeFiles.mock.calls[0][0]).toEqual({
-      files: [
-        { path: 'input/a.csv', content: '1,2' },
-        { path: 'input/img.png.b64', content: 'AAEC' },
-      ],
-    })
+    expect(readdirSync(path.join(root, 'input')).sort()).toEqual(['a.csv', 'img.png'])
+    expect(readFileSync(path.join(root, 'input/a.csv'), 'utf-8')).toBe('1,2')
+    expect(readFileSync(path.join(root, 'input/img.png'))).toEqual(png)
+  })
+
+  it('空白・引用符・シェル記号を含むファイル名でもそのまま配置する', async () => {
+    const name = "売上 '26 $(touch pwned).xlsx"
+    await uploadInputFiles(makeLocalClient() as any, [
+      { name, mimeType: 'application/octet-stream', data: 'AAEC' },
+    ])
+    expect(readdirSync(path.join(root, 'input'))).toEqual([name])
+    expect(readdirSync(root)).toEqual(['input'])
   })
 
   it('does nothing when there are no files', async () => {
@@ -77,6 +104,14 @@ describe('error-string handling', () => {
     ).rejects.toThrow(/writeFiles failed/)
   })
 
+  it('バイナリのデコードに失敗したら例外を投げる', async () => {
+    const client = makeClient()
+    client.executeCommand.mockResolvedValue('base64: invalid input')
+    await expect(
+      uploadInputFiles(client as any, [{ name: 'a.png', mimeType: 'image/png', data: '???' }]),
+    ).rejects.toThrow(/decode failed/)
+  })
+
   it('collectOutputArtifacts returns empty when listing errors', async () => {
     const client = makeClient()
     client.executeCommand.mockResolvedValue('Error: Command execution failed')
@@ -99,6 +134,7 @@ describe('error-string handling', () => {
 describe('createLoadAttachmentsTool', () => {
   it('getClient のクライアントに全ファイルを書き込む', async () => {
     const client = makeClient()
+    client.executeCommand.mockResolvedValue('DECODED\n')
     const files = [
       { name: 'a.csv', mimeType: 'text/csv', data: Buffer.from('1,2').toString('base64') },
       { name: 'img.png', mimeType: 'image/png', data: 'AAEC' },

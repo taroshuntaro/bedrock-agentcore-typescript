@@ -46,7 +46,7 @@ aws ssm put-parameter --region ap-northeast-1 --type SecureString --overwrite \
 
 ## 4. Bedrock モデルのアクセス（アカウントで初回のみ）
 
-エージェントは既定で Anthropic の Claude Sonnet 4.6（推論プロファイル `global.anthropic.claude-sonnet-4-6`）を `ap-northeast-1` から呼び出します。Anthropic モデルは Bedrock コンソールのモデルカタログでユースケースフォームの提出が必要です。
+エージェントは既定で Anthropic の Claude Sonnet 5.6（推論プロファイル `global.anthropic.claude-sonnet-5-6`）を `ap-northeast-1` から呼び出します。Anthropic モデルは Bedrock コンソールのモデルカタログでユースケースフォームの提出が必要です。
 
 初回 invoke する IAM アイデンティティに Marketplace 権限が必要になる場合があります。サブスクリプション確定後は不要です。
 

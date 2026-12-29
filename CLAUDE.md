@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 pnpm モノレポ構成の PoC。Slack（Events API + サーバーレス Lambda）から AWS Bedrock AgentCore 上の
 Vercel AI SDK エージェントを呼び出し、Code Interpreter でファイル入出力ができる汎用エージェント。
-リージョンは **`ap-northeast-1` 固定**。モデルの既定は `global.anthropic.claude-sonnet-4-6`。
+リージョンは **`ap-northeast-1` 固定**。モデルの既定は `global.anthropic.claude-sonnet-5-6`。
 
 ## 必須コマンドと完了前の検証
 
@@ -141,7 +141,7 @@ Code Interpreter のサンドボックスへ取り込むようにした。
 - **複数ファイル投稿は `file_uploads` でまとめる** — 個別に `uploadV2` を連続呼び出しすると一部しか投稿されない。
 - **`invokeAgent` はネットワーク呼び出しのみリトライする** — レスポンスのパース失敗は即エラー（無駄なリトライを防ぐ）。
 - **sessionId は SHA-256 ハッシュ（64 文字）** — AgentCore の runtimeSessionId 制約（33-256 文字）を満たす。同一 Slack スレッドなら同一セッション、別スレッドなら別セッションになる。
-- **マルチモーダル入力は vision 対応モデル前提** — `AGENT_MODEL_ID` が vision 対応 Claude であることを前提とする（既定の `global.anthropic.claude-sonnet-4-6` は対応）。非対応モデルに切り替える場合は `PDF_VISION_ENABLED=false` 等で画像/PDF を listingOnly（一覧表示のみ）に倒す必要がある。
+- **マルチモーダル入力は vision 対応モデル前提** — `AGENT_MODEL_ID` が vision 対応 Claude であることを前提とする（既定の `global.anthropic.claude-sonnet-5-6` は対応）。非対応モデルに切り替える場合は `PDF_VISION_ENABLED=false` 等で画像/PDF を listingOnly（一覧表示のみ）に倒す必要がある。
 - **`TAVILY_API_KEY` を必ずデプロイ前に設定する** — `AgentcoreSlackAgent` を含むデプロイ（例: `pnpm --filter @app/infra run deploy --all --require-approval never`）の前に環境変数として設定すること。未設定だと Web 検索が実行時に静かに失敗する（例外ではなく LLM にエラー文字列として返る）。SlackBot だけの更新は `--exclusively` で AgentCore Runtime を触らない。
 - **画像/PDF のサンドボックス取り込みは lazy** — 添付の画像/PDF は vision パートとして LLM に直接渡し、Code Interpreter サンドボックスへの書き込みは LLM が `loadAttachments` ツールを呼んだときだけ行う。
 - **SSM SecureString は CDK で作成できない** — `/agentcore-slack/slack-bot/signing-secret` と `/agentcore-slack/slack-bot/bot-token` はデプロイ前に `aws ssm put-parameter --type SecureString` で手動作成する。CDK は参照と読み取り権限付与のみ。

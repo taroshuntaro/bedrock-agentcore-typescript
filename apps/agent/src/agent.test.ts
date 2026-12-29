@@ -3,7 +3,7 @@
 // CodeInterpreter と LLM はモックオブジェクトで代替する。
 // =============================================================================
 import { describe, it, expect, vi } from 'vitest'
-import { runAgent, partitionFiles, type PartitionOptions, buildMessages, buildInstructions } from './agent'
+import { runAgent, partitionFiles, type PartitionOptions, buildMessages, buildInstructions, toResponseText } from './agent'
 
 // テスト用の決定的なオプション（環境変数に依存させない）。
 const OPTS: PartitionOptions = { pdfVisionEnabled: true, maxImageBytes: 1000, maxPdfBytes: 1000 }
@@ -97,6 +97,19 @@ describe('buildInstructions', () => {
   it('グラフでは英数字を持つフォントを日本語フォントより先に指定させる', () => {
     const text = buildInstructions(new Date('2026-06-17T03:00:00Z'))
     expect(text).toContain("['DejaVu Sans', 'Droid Sans Japanese', 'Droid Sans Fallback']")
+  })
+})
+
+describe('toResponseText', () => {
+  it('安全機能で停止した応答は、途中のテキストを出さず断られた旨を返す', () => {
+    for (const partial of ['', '途中まで']) {
+      expect(toResponseText(partial, 'content-filter')).toContain('回答できませんでした')
+      expect(toResponseText(partial, 'content-filter')).not.toContain('途中まで')
+    }
+  })
+
+  it('通常の応答はそのまま返す', () => {
+    expect(toResponseText('完了', 'stop')).toBe('完了')
   })
 })
 
